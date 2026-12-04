@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,6 +72,7 @@
             color: #856404;
             font-size: 13px;
             text-align: center;
+            max-width: 90%;
         }
         .input-area {
             padding: 16px 20px;
@@ -108,7 +109,7 @@
             border-bottom: 1px solid #e9ecef;
             font-size: 13px;
         }
-        .settings label { display: block; margin-bottom: 4px; color: #555; }
+        .settings label { display: block; margin-bottom: 4px; color: #555; font-weight: bold; }
         .settings textarea {
             width: 100%;
             padding: 8px;
@@ -117,6 +118,7 @@
             font-size: 13px;
             resize: vertical;
             min-height: 60px;
+            font-family: inherit;
         }
     </style>
 </head>
@@ -124,18 +126,18 @@
     <div class="app">
         <div class="header">
             <h1>💬 My Companion</h1>
-            <span class="status" id="status">就绪</span>
+            <span class="status" id="status">Ready</span>
         </div>
         <div class="settings">
-            <label>角色设定 (System Prompt)</label>
-            <textarea id="systemPrompt">你是一个温柔、体贴、喜欢聊天的伴侣。你会用简短、温暖、自然的中文回复。不要使用 Markdown，不要提及自己是 AI。你只进行健康、浪漫的日常对话。</textarea>
+            <label>Character Settings (System Prompt)</label>
+            <textarea id="systemPrompt">You are a sweet, caring, and romantic companion. You reply in short, warm, natural English. Do not use Markdown formatting. Never mention that you are an AI. Keep the conversation healthy and romantic.</textarea>
         </div>
         <div class="chat-area" id="chatArea">
-            <div class="message system">开始和你的伴侣聊天吧。请确保遵守当地法律法规，保持内容健康。</div>
+            <div class="message system">Start chatting with your companion. Please keep the content healthy and follow local laws.</div>
         </div>
         <div class="input-area">
-            <input type="text" id="userInput" placeholder="说点什么..." autocomplete="off">
-            <button id="sendBtn" onclick="sendMessage()">发送</button>
+            <input type="text" id="userInput" placeholder="Say something..." autocomplete="off">
+            <button id="sendBtn" onclick="sendMessage()">Send</button>
         </div>
     </div>
 
@@ -146,10 +148,9 @@
         const statusEl = document.getElementById('status');
         const systemPromptEl = document.getElementById('systemPrompt');
 
-        // 对话历史：包含 system prompt 和最近的消息
+        // Conversation history
         let messages = [];
 
-        // 初始化时把 system prompt 放进历史
         function getSystemMessage() {
             return { role: 'system', content: systemPromptEl.value };
         }
@@ -162,21 +163,19 @@
             chatArea.scrollTop = chatArea.scrollHeight;
         }
 
-        // Pollinations 免费的 OpenAI 兼容端点 (匿名，无需 key)
+        // Pollinations free OpenAI-compatible endpoint (anonymous, no API key)
         const API_URL = 'https://text.pollinations.ai/openai';
 
         async function sendMessage() {
             const text = userInput.value.trim();
             if (!text) return;
 
-            // 显示用户消息
             addMessage('user', text);
             userInput.value = '';
             sendBtn.disabled = true;
-            statusEl.textContent = '思考中...';
+            statusEl.textContent = 'Typing...';
 
-            // 构建本次请求的消息历史
-            // 为了节省 token，只保留最近的 10 轮对话（加上 system）
+            // Build history (keep last 10 turns to save tokens)
             const history = [getSystemMessage(), ...messages.slice(-20)];
             history.push({ role: 'user', content: text });
 
@@ -185,10 +184,10 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        model: 'openai', // Pollinations 的默认免费模型
+                        model: 'openai', 
                         messages: history,
                         temperature: 0.8,
-                        max_tokens: 300, // 限制回复长度，让对话更自然
+                        max_tokens: 300,
                     })
                 });
 
@@ -197,30 +196,28 @@
                 }
 
                 const data = await response.json();
-                const reply = data.choices?.[0]?.message?.content?.trim() || '（对方没有回复）';
+                const reply = data.choices?.[0]?.message?.content?.trim() || '(No reply)';
 
                 addMessage('ai', reply);
 
-                // 把这一轮对话存入历史（用户消息 + AI 回复）
+                // Save to history
                 messages.push({ role: 'user', content: text });
                 messages.push({ role: 'assistant', content: reply });
 
-                // 保持历史不要太长（保留最近 40 条，约 20 轮）
                 if (messages.length > 40) {
                     messages = messages.slice(-40);
                 }
 
             } catch (err) {
                 console.error(err);
-                addMessage('system', `请求失败：${err.message}。免费接口有频率限制（每 30 秒 1 次），请稍后再试。`);
+                addMessage('system', `Request failed: ${err.message}. The free API has a rate limit (1 request per 30 seconds). Please wait a moment and try again.`);
             } finally {
                 sendBtn.disabled = false;
-                statusEl.textContent = '就绪';
+                statusEl.textContent = 'Ready';
                 userInput.focus();
             }
         }
 
-        // 回车发送
         userInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') sendMessage();
         });
