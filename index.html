@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My AI Companion</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app {
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            padding: 16px 20px;
+            background: #1a1a2e;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header h1 { font-size: 18px; font-weight: 600; }
+        .header .status { font-size: 12px; opacity: 0.7; margin-left: auto; }
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #fafafa;
+        }
+        .message {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #1a1a2e;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.ai {
+            align-self: flex-start;
+            background: #e9ecef;
+            color: #1a1a2e;
+            border-bottom-left-radius: 4px;
+        }
+        .message.system {
+            align-self: center;
+            background: #fff3cd;
+            color: #856404;
+            font-size: 13px;
+            text-align: center;
+        }
+        .input-area {
+            padding: 16px 20px;
+            background: #fff;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 24px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-area input:focus { border-color: #1a1a2e; }
+        .input-area button {
+            padding: 12px 24px;
+            background: #1a1a2e;
+            color: #fff;
+            border: none;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .settings {
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 13px;
+        }
+        .settings label { display: block; margin-bottom: 4px; color: #555; }
+        .settings textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>💬 My Companion</h1>
+            <span class="status" id="status">就绪</span>
+        </div>
+        <div class="settings">
+            <label>角色设定 (System Prompt)</label>
+            <textarea id="systemPrompt">你是一个温柔、体贴、喜欢聊天的伴侣。你会用简短、温暖、自然的中文回复。不要使用 Markdown，不要提及自己是 AI。你只进行健康、浪漫的日常对话。</textarea>
+        </div>
+        <div class="chat-area" id="chatArea">
+            <div class="message system">开始和你的伴侣聊天吧。请确保遵守当地法律法规，保持内容健康。</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="说点什么..." autocomplete="off">
+            <button id="sendBtn" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        const chatArea = document.getElementById('chatArea');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const statusEl = document.getElementById('status');
+        const systemPromptEl = document.getElementById('systemPrompt');
+
+        // 对话历史：包含 system prompt 和最近的消息
+        let messages = [];
+
+        // 初始化时把 system prompt 放进历史
+        function getSystemMessage() {
+            return { role: 'system', content: systemPromptEl.value };
+        }
+
+        function addMessage(role, content) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.textContent = content;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Pollinations 免费的 OpenAI 兼容端点 (匿名，无需 key)
+        const API_URL = 'https://text.pollinations.ai/openai';
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // 显示用户消息
+            addMessage('user', text);
+            userInput.value = '';
+            sendBtn.disabled = true;
+            statusEl.textContent = '思考中...';
+
+            // 构建本次请求的消息历史
+            // 为了节省 token，只保留最近的 10 轮对话（加上 system）
+            const history = [getSystemMessage(), ...messages.slice(-20)];
+            history.push({ role: 'user', content: text });
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'openai', // Pollinations 的默认免费模型
+                        messages: history,
+                        temperature: 0.8,
+                        max_tokens: 300, // 限制回复长度，让对话更自然
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                const reply = data.choices?.[0]?.message?.content?.trim() || '（对方没有回复）';
+
+                addMessage('ai', reply);
+
+                // 把这一轮对话存入历史（用户消息 + AI 回复）
+                messages.push({ role: 'user', content: text });
+                messages.push({ role: 'assistant', content: reply });
+
+                // 保持历史不要太长（保留最近 40 条，约 20 轮）
+                if (messages.length > 40) {
+                    messages = messages.slice(-40);
+                }
+
+            } catch (err) {
+                console.error(err);
+                addMessage('system', `请求失败：${err.message}。免费接口有频率限制（每 30 秒 1 次），请稍后再试。`);
+            } finally {
+                sendBtn.disabled = false;
+                statusEl.textContent = '就绪';
+                userInput.focus();
+            }
+        }
+
+        // 回车发送
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
