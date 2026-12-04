@@ -3,180 +3,211 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My AI Companion</title>
+    <title>My Companion AI</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #f0f2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
+        :root {
+            --bg-dark: #121212;
+            --sidebar-bg: #1a1a1a;
+            --card-bg: #222;
+            --accent: #e74c3c;
+            --text-main: #ffffff;
+            --text-muted: #888;
         }
-        .app {
-            width: 100%;
-            max-width: 600px;
-            height: 90vh;
-            background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 4px 24px rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg-dark); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px; background: var(--sidebar-bg); border-right: 1px solid #333;
+            display: flex; flex-direction: column; padding: 20px 0;
         }
-        .header {
-            padding: 16px 20px;
-            background: #1a1a2e;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .header h1 { font-size: 18px; font-weight: 600; }
-        .header .status { font-size: 12px; opacity: 0.7; margin-left: auto; }
-        .chat-area {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            background: #fafafa;
-        }
-        .message {
-            max-width: 80%;
-            padding: 10px 14px;
-            border-radius: 16px;
-            font-size: 15px;
-            line-height: 1.5;
-            word-wrap: break-word;
-            white-space: pre-wrap;
-        }
-        .message.user {
-            align-self: flex-end;
-            background: #1a1a2e;
-            color: #fff;
-            border-bottom-right-radius: 4px;
-        }
-        .message.ai {
-            align-self: flex-start;
-            background: #e9ecef;
-            color: #1a1a2e;
-            border-bottom-left-radius: 4px;
-        }
-        .message.system {
-            align-self: center;
-            background: #fff3cd;
-            color: #856404;
-            font-size: 13px;
-            text-align: center;
-            max-width: 90%;
-        }
-        .input-area {
-            padding: 16px 20px;
-            background: #fff;
-            border-top: 1px solid #e9ecef;
-            display: flex;
-            gap: 10px;
-        }
-        .input-area input {
-            flex: 1;
-            padding: 12px 16px;
-            border: 1px solid #ddd;
-            border-radius: 24px;
-            font-size: 15px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .input-area input:focus { border-color: #1a1a2e; }
-        .input-area button {
-            padding: 12px 24px;
-            background: #1a1a2e;
-            color: #fff;
-            border: none;
-            border-radius: 24px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-        .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .settings {
-            padding: 12px 20px;
-            background: #f8f9fa;
-            border-bottom: 1px solid #e9ecef;
-            font-size: 13px;
-        }
-        .settings label { display: block; margin-bottom: 4px; color: #555; font-weight: bold; }
-        .settings textarea {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 13px;
-            resize: vertical;
-            min-height: 60px;
-            font-family: inherit;
-        }
+        .logo-area { font-size: 20px; font-weight: bold; padding: 0 20px 20px; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 30px; height: 30px; background: var(--accent); border-radius: 50%; display: inline-block; }
+        .nav-menu { list-style: none; padding: 0 10px; margin-bottom: 20px; }
+        .nav-menu li { padding: 12px 15px; margin-bottom: 5px; border-radius: 8px; cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+        .nav-menu li:hover, .nav-menu li.active { background: rgba(255,255,255,0.1); color: var(--text-main); }
+        .nav-menu li.active { border-left: 3px solid var(--accent); }
+        .chat-history { flex: 1; overflow-y: auto; padding: 0 10px; }
+        .history-item { padding: 10px 15px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text-muted); display: flex; align-items: center; gap: 10px; }
+        .history-item:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+        .history-avatar { width: 24px; height: 24px; border-radius: 50%; background: #444; }
+
+        /* --- MAIN AREA --- */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Discover View */
+        #discoverView { padding: 40px; overflow-y: auto; display: block; }
+        .search-bar { background: #222; border: 1px solid #333; padding: 12px 20px; border-radius: 25px; width: 100%; max-width: 600px; color: white; outline: none; margin-bottom: 30px; font-size: 15px; }
+        .character-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .char-card { background: var(--card-bg); border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.2s; position: relative; height: 280px; }
+        .char-card:hover { transform: translateY(-5px); box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+        .char-img { width: 100%; height: 100%; object-fit: cover; }
+        .char-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 40px 15px 15px; background: linear-gradient(transparent, rgba(0,0,0,0.9)); }
+        .char-name { font-weight: bold; font-size: 16px; margin-bottom: 4px; }
+        .char-desc { font-size: 12px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Chat View */
+        #chatView { display: none; flex-direction: column; height: 100%; }
+        .chat-header { padding: 20px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 15px; background: var(--sidebar-bg); }
+        .back-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 20px 40px; display: flex; flex-direction: column; gap: 15px; }
+        .msg { max-width: 70%; padding: 12px 18px; border-radius: 18px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+        .msg.user { align-self: flex-end; background: var(--accent); color: white; border-bottom-right-radius: 4px; }
+        .msg.ai { align-self: flex-start; background: var(--card-bg); color: white; border-bottom-left-radius: 4px; }
+        .msg.sys { align-self: center; background: transparent; color: var(--text-muted); font-size: 13px; text-align: center; }
+        .chat-input-area { padding: 20px 40px; background: var(--bg-dark); display: flex; gap: 15px; border-top: 1px solid #333; }
+        .chat-input { flex: 1; padding: 15px 20px; border-radius: 25px; border: 1px solid #444; background: var(--card-bg); color: white; font-size: 15px; outline: none; }
+        .chat-input:focus { border-color: var(--accent); }
+        .send-btn { background: var(--accent); color: white; border: none; padding: 0 25px; border-radius: 25px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .settings-panel { padding: 10px 40px; background: var(--sidebar-bg); font-size: 12px; display: flex; gap: 10px; align-items: center; }
+        .settings-panel input { background: #111; border: 1px solid #333; color: #aaa; padding: 5px 10px; border-radius: 5px; flex: 1; outline: none; }
     </style>
 </head>
 <body>
-    <div class="app">
-        <div class="header">
-            <h1>💬 My Companion</h1>
-            <span class="status" id="status">Ready</span>
-        </div>
-        <div class="settings">
-            <label>Character Settings (System Prompt)</label>
-            <textarea id="systemPrompt">You are a sweet, caring, and romantic companion. You reply in short, warm, natural English. Do not use Markdown formatting. Never mention that you are an AI. Keep the conversation healthy and romantic.</textarea>
-        </div>
-        <div class="chat-area" id="chatArea">
-            <div class="message system">Start chatting with your companion. Please keep the content healthy and follow local laws.</div>
-        </div>
-        <div class="input-area">
-            <input type="text" id="userInput" placeholder="Say something..." autocomplete="off">
-            <button id="sendBtn" onclick="sendMessage()">Send</button>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo-area"><span class="logo-icon"></span> MyCompanion</div>
+        <ul class="nav-menu">
+            <li class="active" onclick="showDiscover()">🔍 Discover</li>
+            <li>➕ Create Character</li>
+            <li>⚙️ Settings</li>
+        </ul>
+        <div style="padding: 0 20px; font-size: 12px; color: #555; margin-bottom: 10px; font-weight: bold;">RECENT CHATS</div>
+        <div class="chat-history" id="historyList">
+            <!-- Chat history will appear here dynamically -->
         </div>
     </div>
 
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- DISCOVER VIEW -->
+        <div id="discoverView">
+            <input type="text" class="search-bar" placeholder="Search characters...">
+            <div class="character-grid" id="charGrid">
+                <!-- Characters injected via JS -->
+            </div>
+        </div>
+
+        <!-- CHAT VIEW -->
+        <div id="chatView">
+            <div class="chat-header">
+                <button class="back-btn" onclick="showDiscover()">←</button>
+                <img id="chatAvatar" src="" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
+                <div>
+                    <h2 id="chatName" style="font-size: 18px;">Name</h2>
+                    <div style="font-size: 12px; color: var(--text-muted);">Online</div>
+                </div>
+            </div>
+            
+            <div class="settings-panel">
+                <span>Persona:</span>
+                <input type="text" id="systemPrompt" value="You are a sweet, romantic, and caring companion. Reply in short, warm English.">
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <!-- Messages injected here -->
+            </div>
+
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="userInput" placeholder="Type a message..." autocomplete="off">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+
+    </div>
+
     <script>
-        const chatArea = document.getElementById('chatArea');
-        const userInput = document.getElementById('userInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const statusEl = document.getElementById('status');
-        const systemPromptEl = document.getElementById('systemPrompt');
+        // --- 1. DATA (Characters) ---
+        // You can change the image URLs later to your own AI-generated images!
+        const characters = [
+            { id: 1, name: "Elena", desc: "A gentle librarian who loves romance novels.", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80", prompt: "You are Elena, a gentle librarian. You love classic literature and speak softly." },
+            { id: 2, name: "Marcus", desc: "A confident CEO with a soft spot for you.", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&q=80", prompt: "You are Marcus, a wealthy but secretly romantic CEO. You are protective and charming." },
+            { id: 3, name: "Luna", desc: "Your childhood best friend who wants more.", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80", prompt: "You are Luna, the user's childhood friend. You are playful, sweet, and secretly in love with them." },
+            { id: 4, name: "Kael", desc: "A mysterious fantasy swordsman.", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80", prompt: "You are Kael, a fantasy swordsman from a magical realm. You speak slightly formally but are deeply loyal." },
+            { id: 5, name: "Sofia", desc: "An artist who sees the world uniquely.", img: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&q=80", prompt: "You are Sofia, a free-spirited artist. You are very affectionate and observant." }
+        ];
 
-        // Conversation history
+        let activeCharacter = null;
         let messages = [];
-
-        function getSystemMessage() {
-            return { role: 'system', content: systemPromptEl.value };
-        }
-
-        function addMessage(role, content) {
-            const div = document.createElement('div');
-            div.className = `message ${role}`;
-            div.textContent = content;
-            chatArea.appendChild(div);
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }
-
-        // Pollinations free OpenAI-compatible endpoint (anonymous, no API key)
         const API_URL = 'https://text.pollinations.ai/openai';
 
+        // --- 2. UI FUNCTIONS ---
+        function loadCharacters() {
+            const grid = document.getElementById('charGrid');
+            grid.innerHTML = characters.map(char => `
+                <div class="char-card" onclick="openChat(${char.id})">
+                    <img src="${char.img}" class="char-img" alt="${char.name}">
+                    <div class="char-info">
+                        <div class="char-name">${char.name}</div>
+                        <div class="char-desc">${char.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showDiscover() {
+            document.getElementById('discoverView').style.display = 'block';
+            document.getElementById('chatView').style.display = 'none';
+        }
+
+        function openChat(id) {
+            activeCharacter = characters.find(c => c.id === id);
+            
+            // Switch views
+            document.getElementById('discoverView').style.display = 'none';
+            document.getElementById('chatView').style.display = 'flex';
+            
+            // Set header info
+            document.getElementById('chatAvatar').src = activeCharacter.img;
+            document.getElementById('chatName').textContent = activeCharacter.name;
+            document.getElementById('systemPrompt').value = activeCharacter.prompt;
+            
+            // Reset chat
+            messages = [];
+            const chatBox = document.getElementById('chatMessages');
+            chatBox.innerHTML = `<div class="msg sys">You are now chatting with ${activeCharacter.name}.</div>`;
+            
+            // Add to sidebar history
+            const historyList = document.getElementById('historyList');
+            if (!document.getElementById(`history-${id}`)) {
+                historyList.innerHTML = `
+                    <div class="history-item" id="history-${id}" onclick="openChat(${id})">
+                        <img src="${activeCharacter.img}" class="history-avatar">
+                        ${activeCharacter.name}
+                    </div>
+                ` + historyList.innerHTML;
+            }
+
+            document.getElementById('userInput').focus();
+        }
+
+        function addMessage(role, text) {
+            const chatBox = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // --- 3. API LOGIC ---
         async function sendMessage() {
-            const text = userInput.value.trim();
-            if (!text) return;
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text || !activeCharacter) return;
 
             addMessage('user', text);
-            userInput.value = '';
-            sendBtn.disabled = true;
-            statusEl.textContent = 'Typing...';
+            input.value = '';
+            
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = true;
 
-            // Build history (keep last 10 turns to save tokens)
-            const history = [getSystemMessage(), ...messages.slice(-20)];
+            // Build History
+            const sysPrompt = document.getElementById('systemPrompt').value;
+            const history = [{ role: 'system', content: sysPrompt }, ...messages.slice(-20)];
             history.push({ role: 'user', content: text });
 
             try {
@@ -186,41 +217,35 @@
                     body: JSON.stringify({
                         model: 'openai', 
                         messages: history,
-                        temperature: 0.8,
-                        max_tokens: 300,
+                        temperature: 0.85,
+                        max_tokens: 250,
                     })
                 });
 
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
                 const data = await response.json();
-                const reply = data.choices?.[0]?.message?.content?.trim() || '(No reply)';
+                const reply = data.choices?.[0]?.message?.content?.trim() || '...';
 
                 addMessage('ai', reply);
-
-                // Save to history
                 messages.push({ role: 'user', content: text });
                 messages.push({ role: 'assistant', content: reply });
 
-                if (messages.length > 40) {
-                    messages = messages.slice(-40);
-                }
-
             } catch (err) {
-                console.error(err);
-                addMessage('system', `Request failed: ${err.message}. The free API has a rate limit (1 request per 30 seconds). Please wait a moment and try again.`);
+                addMessage('sys', `Error: ${err.message}. (Free API limit: 1 msg per 30s)`);
             } finally {
-                sendBtn.disabled = false;
-                statusEl.textContent = 'Ready';
-                userInput.focus();
+                btn.disabled = false;
+                input.focus();
             }
         }
 
-        userInput.addEventListener('keydown', (e) => {
+        // Enter key to send
+        document.getElementById('userInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') sendMessage();
         });
+
+        // Initialize
+        loadCharacters();
     </script>
 </body>
 </html>
